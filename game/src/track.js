@@ -44,16 +44,23 @@ export function buildTrack(){
 }
 
 function decorate(segs){
-  // Roadside scenery: palms, pines, billboards, cones, lamps, grandstand.
+  // Roadside scenery, street-racing district: chain-link fences, warehouses,
+  // graffiti billboards, tire stacks, barrels, sodium lamps, bleachers.
   for(let i=0;i<segs.length;i++){
     const s=segs[i];
-    if(i%7===0)s.sprites.push({type:'palm',offset:-2.4-(i%3)*.5,scale:1.15});
-    if(i%9===4)s.sprites.push({type:'pine',offset:2.6+(i%4)*.4,scale:1.3});
-    if(i%23===10)s.sprites.push({type:'board',offset:i%46<23?-3.1:3.1,scale:1.5,text:['EMBER COVE','DRIFT!','TURBO','LAP 3','COVE GP'][Math.floor(i/23)%5]});
-    if(i%5===2)s.sprites.push({type:'cone',offset:(i%10<5?-1.28:1.28),scale:.55});
-    if(i%16===8)s.sprites.push({type:'lamp',offset:-1.9,scale:1.1});
-    if(i>4&&i<44&&i%4===0)s.sprites.push({type:'stand',offset:-3.4,scale:1.9});
-    if(i>4&&i<44&&i%4===2)s.sprites.push({type:'stand',offset:3.4,scale:1.9});
+    if(i%3===0)s.sprites.push({type:'fence',offset:-1.85,scale:1});
+    if(i%3===1)s.sprites.push({type:'fence',offset:1.85,scale:1});
+    if(i%11===0)s.sprites.push({type:'pole',offset:-2.5-(i%3)*.4,scale:1.25});
+    if(i%13===6)s.sprites.push({type:'warehouse',offset:3.6+(i%4)*.35,scale:1.7});
+    if(i%17===9)s.sprites.push({type:'warehouse',offset:-3.7,scale:1.55});
+    if(i%23===10)s.sprites.push({type:'board',offset:i%46<23?-3.2:3.2,scale:1.55,text:['EMBER COVE','DRIFT!','TURBO','LAP 3','COVE GP'][Math.floor(i/23)%5]});
+    if(i%5===2)s.sprites.push({type:'cone',offset:(i%10<5?-1.3:1.3),scale:.55});
+    if(i%8===4)s.sprites.push({type:'tires',offset:(i%16<8?-1.55:1.55),scale:.8});
+    if(i%19===7)s.sprites.push({type:'barrel',offset:(i%38<19?1.6:-1.6),scale:.75});
+    if(i%16===8)s.sprites.push({type:'lamp',offset:-2.05,scale:1.15});
+    if(i%16===0)s.sprites.push({type:'lamp',offset:2.05,scale:1.15});
+    if(i>4&&i<44&&i%4===0)s.sprites.push({type:'stand',offset:-3.6,scale:1.9});
+    if(i>4&&i<44&&i%4===2)s.sprites.push({type:'stand',offset:3.6,scale:1.9});
   }
   // Item box rows across the road.
   for(const at of [95,205,315,425,520]){

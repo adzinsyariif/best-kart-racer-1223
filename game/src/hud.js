@@ -3,8 +3,8 @@ import { RACERS, MAX_SPEED, DRIFT_TIERS, driftTier } from './physics.js';
 import { ITEMS } from './items.js';
 
 function panel(ctx,x,y,w,h){
-  ctx.fillStyle='rgba(16,12,36,.62)';
-  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;
+  ctx.fillStyle='rgba(18,16,14,.72)';
+  ctx.strokeStyle='rgba(255,150,50,.65)';ctx.lineWidth=2;
   ctx.beginPath();ctx.roundRect(x,y,w,h,14);ctx.fill();ctx.stroke();
 }
 const ordinal=n=>n+(['th','st','nd','rd'][n%10>3||Math.floor(n%100/10)===1?0:n%10]);
@@ -13,7 +13,7 @@ export function drawHUD(ctx,w,h,s){
   const p=s.player;
   // Position + lap, top-left.
   panel(ctx,18,16,228,104);
-  ctx.fillStyle='#ffd166';ctx.font='bold 54px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillStyle='#ffb347';ctx.font='bold 54px system-ui';ctx.textAlign='left';ctx.textBaseline='alphabetic';
   ctx.fillText(ordinal(s.place),32,76);
   ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';
   ctx.fillText(`LAP ${Math.min(p.lap,3)}/3`,138,50);
@@ -96,10 +96,10 @@ function drawStandings(ctx,w,s){
 export function drawBanner(ctx,w,h,text){
   ctx.save();ctx.translate(w/2,h*.185);
   ctx.font='bold 43px system-ui';ctx.textAlign='center';
-  ctx.lineWidth=9;ctx.strokeStyle='rgba(58,12,163,.85)';
+  ctx.lineWidth=9;ctx.strokeStyle='rgba(20,16,12,.9)';
   ctx.strokeText(text,0,0);
   const g=ctx.createLinearGradient(-300,0,300,0);
-  g.addColorStop(0,'#ffd166');g.addColorStop(.5,'#fb8500');g.addColorStop(1,'#ff70a6');
+  g.addColorStop(0,'#ffd9a0');g.addColorStop(.5,'#ff8c1a');g.addColorStop(1,'#c75b12');
   ctx.fillStyle=g;ctx.fillText(text,0,0);
   ctx.restore();
 }
@@ -108,7 +108,7 @@ export function drawTitle(ctx,w,h,time){
   ctx.fillStyle='rgba(16,8,40,.45)';ctx.fillRect(0,0,w,h);
   ctx.textAlign='center';
   ctx.font='bold 92px system-ui';
-  ctx.lineWidth=14;ctx.strokeStyle='rgba(58,12,163,.9)';
+  ctx.lineWidth=14;ctx.strokeStyle='rgba(20,16,12,.92)';
   ctx.strokeText('EMBER COVE',w/2,h*.3);
   const g=ctx.createLinearGradient(w*.2,0,w*.8,0);
   g.addColorStop(0,'#ffd166');g.addColorStop(.55,'#fb8500');g.addColorStop(1,'#ff70a6');
@@ -128,7 +128,7 @@ export function drawTitle(ctx,w,h,time){
 export function drawCountdown(ctx,w,h,n){
   ctx.textAlign='center';
   ctx.font='bold 170px system-ui';
-  ctx.lineWidth=18;ctx.strokeStyle='rgba(58,12,163,.9)';
+  ctx.lineWidth=18;ctx.strokeStyle='rgba(20,16,12,.92)';
   const text=n>0?String(n):'GO!';
   ctx.strokeText(text,w/2,h*.46);
   ctx.fillStyle=n>0?'#ffd166':'#06d6a0';
@@ -139,7 +139,7 @@ export function drawFinish(ctx,w,h,s){
   ctx.fillStyle='rgba(16,8,40,.55)';ctx.fillRect(0,0,w,h);
   ctx.textAlign='center';
   ctx.font='bold 76px system-ui';
-  ctx.lineWidth=12;ctx.strokeStyle='rgba(58,12,163,.9)';
+  ctx.lineWidth=12;ctx.strokeStyle='rgba(20,16,12,.92)';
   const title=s.place===1?'🏆 YOU WIN!':`FINISHED ${ordinal(s.place)}`;
   ctx.strokeText(title,w/2,h*.2);
   ctx.fillStyle='#ffd166';ctx.fillText(title,w/2,h*.2);

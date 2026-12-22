@@ -7,9 +7,12 @@
 An original pseudo-3D kart racer that runs offline in a desktop browser —
 plain canvas 2D, no libraries, no network requests, every sprite drawn in code.
 
-Eight karts race three laps of Ember Cove, a sunset coastal circuit with a
-climbing sweeper, a cove hairpin, cliff S-curves and a long final bend under
-the finish arch. Drift through corners to charge a three-tier boost
+Eight karts race three laps of Ember Cove, a gritty street-racing district
+under a burnt amber sky — chain-link fences, warehouses, graffiti billboards
+and sodium lamps line a circuit with a climbing sweeper, a hairpin, S-curves
+and a long final bend under the finish arch. Your kart is a matte-black
+street racer with orange stripes, a big GT spoiler and amber underglow;
+rivals run their own dark liveries. Drift through corners to charge a three-tier boost
 (blue → orange → violet sparks), grab item boxes for an Ember Boost, a Bubble
 Shield or a droppable Prickle Pod — and watch the tide: on lap 3 the cove
 floods the shoulders and the **Tide Gate** shortcut opens, lighting boost pads
