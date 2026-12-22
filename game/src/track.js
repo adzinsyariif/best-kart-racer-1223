@@ -53,7 +53,7 @@ function decorate(segs){
     if(i%11===0)s.sprites.push({type:'pole',offset:-2.5-(i%3)*.4,scale:1.25});
     if(i%13===6)s.sprites.push({type:'warehouse',offset:3.6+(i%4)*.35,scale:1.7});
     if(i%17===9)s.sprites.push({type:'warehouse',offset:-3.7,scale:1.55});
-    if(i%23===10)s.sprites.push({type:'board',offset:i%46<23?-3.2:3.2,scale:1.55,text:['EMBER COVE','DRIFT!','TURBO','LAP 3','COVE GP'][Math.floor(i/23)%5]});
+    if(i%23===10)s.sprites.push({type:'board',offset:i%46<23?-3.2:3.2,scale:1.55,text:['WANTED','HEAT 5','EMBER COVE','DRIFT!','STREET GP'][Math.floor(i/23)%5]});
     if(i%5===2)s.sprites.push({type:'cone',offset:(i%10<5?-1.3:1.3),scale:.55});
     if(i%8===4)s.sprites.push({type:'tires',offset:(i%16<8?-1.55:1.55),scale:.8});
     if(i%19===7)s.sprites.push({type:'barrel',offset:(i%38<19?1.6:-1.6),scale:.75});

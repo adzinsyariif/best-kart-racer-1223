@@ -2,6 +2,7 @@
 import { SEG_LEN, ROAD_W, findSegment } from './track.js';
 import { RACERS, DRIFT_TIERS, driftTier } from './physics.js';
 import { drawItemBox, drawPod } from './items.js';
+import { drawStreetCarRear } from './car.js';
 
 export const CAM = { height: 1050, depth: 0.84, drawSegs: 110, playerZ: 0 };
 CAM.playerZ = CAM.height * CAM.depth;
@@ -231,10 +232,29 @@ export function renderRace(ctx,w,h,state){
       const pw=seg.p1.screen.w*.34;
       polygon(ctx,seg.p1.screen.x-pw,seg.p1.screen.y,seg.p1.screen.x+pw,seg.p1.screen.y,
                   seg.p2.screen.x+seg.p2.screen.w*.34,seg.p2.screen.y,seg.p2.screen.x-seg.p2.screen.w*.34,seg.p2.screen.y,
-                  'rgba(123,241,255,.85)');
-      ctx.fillStyle='#073b4c';ctx.font=`bold ${Math.max(8,seg.p1.screen.w*.16)}px system-ui`;
+                  'rgba(255,140,0,.88)');
+      ctx.fillStyle='#1c1206';ctx.font=`bold ${Math.max(8,seg.p1.screen.w*.16)}px system-ui`;
       ctx.textAlign='center';
       if(seg.p1.screen.w>90)ctx.fillText('▲▲',seg.p1.screen.x,seg.p1.screen.y-4);
+    }
+    if(seg.p1.screen.w>70){ // police light wash bleeding onto the asphalt
+      const blink=Math.sin(time*7+seg.index*.35)>0;
+      const col=blink?'255,50,40':'50,100,255';
+      const gx=seg.p1.screen.x+(blink?-1:1)*seg.p1.screen.w*.82;
+      const gg=ctx.createRadialGradient(gx,seg.p1.screen.y,2,gx,seg.p1.screen.y,seg.p1.screen.w*.55);
+      gg.addColorStop(0,`rgba(${col},.20)`);gg.addColorStop(1,`rgba(${col},0)`);
+      ctx.fillStyle=gg;
+      ctx.fillRect(gx-seg.p1.screen.w*.55,seg.p2.screen.y,seg.p1.screen.w*1.1,seg.p1.screen.y-seg.p2.screen.y);
+    }
+    if(seg.p1.screen.w>120&&seg.index%5===2){ // cracked, patched asphalt
+      ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=Math.max(1,seg.p1.screen.w*.012);
+      const cx0=seg.p1.screen.x-seg.p1.screen.w*.4+((seg.index*73)%40)/40*seg.p1.screen.w*.8;
+      ctx.beginPath();ctx.moveTo(cx0,seg.p1.screen.y);
+      ctx.lineTo(cx0+seg.p1.screen.w*.09,(seg.p1.screen.y+seg.p2.screen.y)/2);
+      ctx.lineTo(cx0-seg.p1.screen.w*.05,seg.p2.screen.y);ctx.stroke();
+      ctx.fillStyle='rgba(0,0,0,.28)';
+      ctx.fillRect(seg.p1.screen.x+seg.p1.screen.w*.18,seg.p2.screen.y,
+                   seg.p1.screen.w*.3,Math.max(2,(seg.p1.screen.y-seg.p2.screen.y)*.7));
     }
     if(seg.fog<.92){
       ctx.fillStyle=`rgba(255,170,110,${(1-seg.fog)*.5})`;
@@ -242,7 +262,7 @@ export function renderRace(ctx,w,h,state){
     }
   }
 
-  // Sprites, item boxes, pods and rival karts: far to near.
+  // Sprites, item boxes, pods and rival cars: far to near.
   for(let n=drawn.length-1;n>=0;n--){
     const seg=drawn[n];
     for(const spr of seg.sprites){
@@ -271,19 +291,43 @@ export function renderRace(ctx,w,h,state){
       const scale=seg.p1.screen.scale+(seg.p2.screen.scale-seg.p1.screen.scale)*pct;
       const sx=(seg.p1.screen.x+(seg.p2.screen.x-seg.p1.screen.x)*pct)+scale*kart.x*ROAD_W*w/2;
       const sy=seg.p1.screen.y+(seg.p2.screen.y-seg.p1.screen.y)*pct;
-      drawKartRear(ctx,kart,sx,sy,scale*w*225,time,false);
+      drawStreetCarRear(ctx,kart,sx,sy,scale*w*250,time,false);
     }
     if(seg.index===6)drawArch(ctx,seg,w);
   }
 
-  // Player kart: big, low in frame, tilted into the drift.
+  // Player street coupe: big, low in frame, tilted into the drift.
   const bounce=Math.abs(player.speed)>200?Math.sin(time*31)*1.6*(player.speed/11800):0;
-  const pw=w*.245*(1+(player.boost>0?.05:0));
+  const pw=w*.30*(1+(player.boost>0?.05:0));
   const px=w/2-(player.x*w*.028);
-  const py=h*.945+bounce;
-  drawKartRear(ctx,player,px,py,pw,time,true);
+  const py=h*.93+bounce;
+  drawStreetCarRear(ctx,player,px,py,pw,time,true);
   if(Math.abs(player.drift)>.25&&player.speed>2500)drawSparks(ctx,player,px,py,pw,time);
   if(player.boost>0||player.speed>10500)drawSpeedLines(ctx,w,h,time,player.boost>0?1:.5);
+  drawGrade(ctx,w,h,time);
+}
+
+// Desaturated amber-grey grade, film grain, vignette — the MW look.
+function drawGrade(ctx,w,h,time){
+  ctx.fillStyle='rgba(120,90,40,.10)';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='rgba(30,30,34,.12)';ctx.fillRect(0,0,w,h*.3);
+  const vg=ctx.createRadialGradient(w/2,h*.52,h*.34,w/2,h*.52,h*.95);
+  vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(8,6,4,.52)');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
+  // Deterministic grain: seeded per frame so stills stay stable-ish.
+  let seed=Math.floor(time*24)*2654435761>>>0;
+  ctx.fillStyle='rgba(255,240,220,.16)';
+  for(let i=0;i<200;i++){
+    seed=(seed*1664525+1013904223)>>>0;const gx=seed%w;
+    seed=(seed*1664525+1013904223)>>>0;const gy=seed%h;
+    ctx.fillRect(gx,gy,1.4,1.4);
+  }
+  ctx.fillStyle='rgba(0,0,0,.2)';
+  for(let i=0;i<120;i++){
+    seed=(seed*1664525+1013904223)>>>0;const gx=seed%w;
+    seed=(seed*1664525+1013904223)>>>0;const gy=seed%h;
+    ctx.fillRect(gx,gy,1.4,1.4);
+  }
 }
 
 function drawArch(ctx,seg,w){
@@ -308,168 +352,17 @@ function drawArch(ctx,seg,w){
   }
 }
 
-export function drawKartRear(ctx,k,x,y,w,time,isPlayer){
-  const r=RACERS[k.id],h=w*.62;
-  // Street liveries: player matte black + orange; rivals dark shells, loud accents.
-  const shell=isPlayer?'#17181a':r.dark;
-  const accent=isPlayer?'#ff7b00':r.color;
-  ctx.save();ctx.translate(x,y);
-  // Amber neon underglow pooling on the asphalt.
-  const ug=ctx.createRadialGradient(0,-h*.04,4,0,-h*.04,w*.62);
-  ug.addColorStop(0,isPlayer?'rgba(255,140,0,.55)':'rgba(255,140,0,.3)');
-  ug.addColorStop(1,'rgba(255,120,0,0)');
-  ctx.fillStyle=ug;
-  ctx.beginPath();ctx.ellipse(0,-h*.02,w*.62,w*.16,0,0,7);ctx.fill();
-  ctx.fillStyle='rgba(0,0,0,.5)';
-  ctx.beginPath();ctx.ellipse(0,0,w*.52,w*.1,0,0,7);ctx.fill();
-  ctx.rotate(k.angle*.55);
-  if(k.boost>0){ // exhaust flames, blue core into orange
-    for(const fx of[-w*.2,w*.2]){
-      const fl=w*(.36+Math.sin(time*46+fx)*.11);
-      const g=ctx.createLinearGradient(0,-h*.14,0,-h*.14+fl);
-      g.addColorStop(0,'#cfe8ff');g.addColorStop(.35,'#ffb347');
-      g.addColorStop(.7,'#ff7b00');g.addColorStop(1,'rgba(200,40,10,0)');
-      ctx.fillStyle=g;ctx.beginPath();
-      ctx.moveTo(fx-w*.085,-h*.16);ctx.lineTo(fx,-h*.16+fl);ctx.lineTo(fx+w*.085,-h*.16);
-      ctx.closePath();ctx.fill();
-    }
-  }
-  // Wide rear slicks: sidewall shading, chevron tread, deep-dish rims.
-  for(const side of[-1,1]){
-    const tx=side*w*.5-w*.18;
-    const tg=ctx.createLinearGradient(tx,0,tx+w*.22,0);
-    tg.addColorStop(0,'#0c0c0e');tg.addColorStop(.5,'#26262a');tg.addColorStop(1,'#0c0c0e');
-    ctx.fillStyle=tg;
-    ctx.beginPath();ctx.roundRect(tx,-h*.54,w*.22,h*.54,w*.055);ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=Math.max(1,w*.012);
-    for(let i=0;i<4;i++){
-      const ty=-h*.48+i*h*.13;
-      ctx.beginPath();ctx.moveTo(tx+w*.03,ty);ctx.lineTo(tx+w*.11,ty+h*.05);
-      ctx.lineTo(tx+w*.19,ty);ctx.stroke();
-    }
-    // Rim: dark barrel, orange lip, five spokes.
-    const rx=side*w*.39,ry=-h*.27,rr=w*.085;
-    ctx.fillStyle='#101012';ctx.beginPath();ctx.arc(rx,ry,rr,0,7);ctx.fill();
-    ctx.strokeStyle=accent;ctx.lineWidth=Math.max(1.5,w*.016);
-    ctx.beginPath();ctx.arc(rx,ry,rr*.92,0,7);ctx.stroke();
-    ctx.strokeStyle='#c8c8ce';ctx.lineWidth=Math.max(1.5,w*.02);
-    for(let i=0;i<5;i++){
-      const a=i/5*Math.PI*2+time*(k.speed>400?k.speed*.004:0);
-      ctx.beginPath();ctx.moveTo(rx,ry);
-      ctx.lineTo(rx+Math.cos(a)*rr*.8,ry+Math.sin(a)*rr*.8);ctx.stroke();
-    }
-    ctx.fillStyle='#e8e8ec';ctx.beginPath();ctx.arc(rx,ry,w*.02,0,7);ctx.fill();
-    // Fender flare over each tyre.
-    ctx.fillStyle=shell;
-    ctx.beginPath();ctx.roundRect(tx-w*.015,-h*.6,w*.25,h*.16,w*.06);ctx.fill();
-    ctx.fillStyle=accent;ctx.fillRect(tx-w*.015,-h*.47,w*.25,Math.max(2,h*.035));
-  }
-  // Sculpted matte body: gradient shell, haunches, side pods.
-  const bg=ctx.createLinearGradient(0,-h*.72,0,-h*.08);
-  bg.addColorStop(0,isPlayer?'#34363b':r.color);
-  bg.addColorStop(.45,shell);bg.addColorStop(1,'#0d0d0f');
-  ctx.fillStyle=bg;
-  ctx.beginPath();
-  ctx.moveTo(-w*.44,-h*.14);
-  ctx.quadraticCurveTo(-w*.47,-h*.52,-w*.34,-h*.62);
-  ctx.quadraticCurveTo(-w*.16,-h*.72,0,-h*.72);
-  ctx.quadraticCurveTo(w*.16,-h*.72,w*.34,-h*.62);
-  ctx.quadraticCurveTo(w*.47,-h*.52,w*.44,-h*.14);
-  ctx.quadraticCurveTo(0,-h*.04,-w*.44,-h*.14);
-  ctx.closePath();ctx.fill();
-  // Twin racing stripes running over the deck.
-  ctx.fillStyle=accent;
-  for(const sx of[-w*.24,w*.14]){
-    ctx.beginPath();
-    ctx.moveTo(sx,-h*.7);ctx.lineTo(sx+w*.1,-h*.7);
-    ctx.lineTo(sx+w*.12,-h*.16);ctx.lineTo(sx-w*.02,-h*.16);
-    ctx.closePath();ctx.fill();
-  }
-  // Gloss sweep highlight + amber rim light on the right haunch.
-  ctx.fillStyle='rgba(255,255,255,.14)';
-  ctx.beginPath();ctx.ellipse(-w*.2,-h*.58,w*.17,h*.07,-.35,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(255,160,60,.75)';ctx.lineWidth=Math.max(1.5,w*.014);
-  ctx.beginPath();ctx.moveTo(w*.43,-h*.2);
-  ctx.quadraticCurveTo(w*.46,-h*.5,w*.33,-h*.61);ctx.stroke();
-  // Full-width LED tail strip + number roundel.
-  ctx.fillStyle='rgba(255,45,30,.95)';
-  ctx.beginPath();ctx.roundRect(-w*.38,-h*.34,w*.76,Math.max(3,h*.05),3);ctx.fill();
-  ctx.fillStyle='rgba(255,90,60,.35)';
-  ctx.beginPath();ctx.roundRect(-w*.38,-h*.37,w*.76,Math.max(5,h*.1),4);ctx.fill();
-  ctx.fillStyle='#f2ede4';ctx.beginPath();ctx.arc(0,-h*.5,w*.105,0,7);ctx.fill();
-  ctx.strokeStyle=accent;ctx.lineWidth=Math.max(2,w*.018);ctx.stroke();
-  ctx.fillStyle='#141416';ctx.font=`bold ${w*.125}px system-ui`;
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(String(k.id+1),0,-h*.49);
-  // Rear diffuser with vertical fins + chrome exhausts, heat glow.
-  ctx.fillStyle='#0a0a0c';
-  ctx.beginPath();ctx.roundRect(-w*.34,-h*.17,w*.68,h*.13,w*.03);ctx.fill();
-  ctx.fillStyle='#2c2c30';
-  for(let i=0;i<5;i++)ctx.fillRect(-w*.3+i*w*.15,-h*.16,w*.028,h*.11);
-  for(const ex of[-w*.2,w*.2]){
-    const eg=ctx.createRadialGradient(ex,-h*.11,1,ex,-h*.11,w*.06);
-    eg.addColorStop(0,'#ffd9a0');eg.addColorStop(.55,'#8a8a92');eg.addColorStop(1,'#333338');
-    ctx.fillStyle=eg;ctx.beginPath();ctx.arc(ex,-h*.11,w*.05,0,7);ctx.fill();
-    ctx.fillStyle='#0a0a0a';ctx.beginPath();ctx.arc(ex,-h*.11,w*.03,0,7);ctx.fill();
-  }
-  // Big GT spoiler: carbon wing, endplates, swan-neck struts.
-  ctx.fillStyle='#101012';
-  ctx.fillRect(-w*.24,-h*.98,w*.05,h*.3);ctx.fillRect(w*.19,-h*.98,w*.05,h*.3);
-  const wg=ctx.createLinearGradient(-w*.48,0,w*.48,0);
-  wg.addColorStop(0,'#26262a');wg.addColorStop(.5,'#3d3d42');wg.addColorStop(1,'#1a1a1d');
-  ctx.fillStyle=wg;
-  ctx.beginPath();ctx.roundRect(-w*.48,-h*1.08,w*.96,h*.13,w*.04);ctx.fill();
-  ctx.fillStyle=accent;ctx.fillRect(-w*.48,-h*.97,w*.96,Math.max(2,h*.03));
-  for(const side of[-1,1]){
-    ctx.fillStyle='#141416';
-    ctx.beginPath();ctx.roundRect(side*w*.48-w*.035,-h*1.16,w*.07,h*.26,w*.02);ctx.fill();
-    ctx.fillStyle=accent;ctx.fillRect(side*w*.48-w*.035,-h*1.16,w*.07,Math.max(2,h*.04));
-  }
-  ctx.fillStyle='rgba(255,255,255,.92)';ctx.font=`bold ${h*.115}px system-ui`;
-  if(w>90){ctx.fillText(isPlayer?'EMBER':r.name,-w*.31,-h*1.015);
-    if(isPlayer)ctx.fillText('COVE',w*.31,-h*1.015);}
-  // Driver: dark race suit, arms, glossy helmet with tinted visor band.
-  ctx.fillStyle='#1d1d20';
-  ctx.beginPath();ctx.ellipse(0,-h*.68,w*.21,h*.17,0,0,7);ctx.fill();
-  ctx.strokeStyle=accent;ctx.lineWidth=Math.max(2,w*.02);
-  ctx.beginPath();ctx.moveTo(-w*.18,-h*.72);ctx.quadraticCurveTo(0,-h*.6,w*.18,-h*.72);ctx.stroke();
-  const hg=ctx.createRadialGradient(-w*.06,-h*.95,4,0,-h*.86,w*.19);
-  hg.addColorStop(0,isPlayer?'#4a4d52':'#ffffff');
-  hg.addColorStop(.45,isPlayer?'#1c1d20':r.helmet);
-  hg.addColorStop(1,isPlayer?'#0c0c0e':r.dark);
-  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,-h*.86,w*.165,0,7);ctx.fill();
-  ctx.fillStyle=accent;
-  ctx.beginPath();ctx.roundRect(-w*.04,-h*1.03,w*.08,h*.32,w*.035);ctx.fill();
-  // Tinted visor wrap seen from behind-side + gloss crescent.
-  ctx.fillStyle='rgba(10,14,22,.88)';
-  ctx.beginPath();ctx.ellipse(0,-h*.88,w*.15,h*.055,0,0,7);ctx.fill();
-  ctx.fillStyle='rgba(255,170,80,.5)';
-  ctx.beginPath();ctx.ellipse(w*.07,-h*.9,w*.05,h*.022,-.3,0,7);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.65)';
-  ctx.beginPath();ctx.ellipse(-w*.07,-h*.96,w*.045,h*.065,-.5,0,7);ctx.fill();
-  if(k.shield>0){
-    ctx.strokeStyle='rgba(255,170,60,.95)';ctx.lineWidth=Math.max(2,w*.02);
-    ctx.fillStyle='rgba(255,150,50,.13)';
-    ctx.beginPath();ctx.ellipse(0,-h*.55,w*.62,h*.72,0,0,7);ctx.fill();ctx.stroke();
-  }
-  if(k.spin>0){
-    ctx.fillStyle='#ffb347';ctx.font=`bold ${w*.16}px system-ui`;
-    ctx.fillText('✦ ✦ ✦',0,-h*1.34+Math.sin(time*16)*3);
-  }
-  ctx.restore();
-  if(!isPlayer&&w>46){
-    ctx.save();ctx.translate(x,y-h*1.38);
-    ctx.font=`bold ${Math.max(11,w*.11)}px system-ui`;ctx.textAlign='center';
-    ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.75)';
-    ctx.strokeText(r.name,0,0);ctx.fillStyle='#ffd9a0';ctx.fillText(r.name,0,0);
-    ctx.restore();
-  }
-}
-
 function drawSparks(ctx,player,x,y,w,time){
   const tier=driftTier(player.driftCharge);
   const color=tier>=0?DRIFT_TIERS[tier].color:'#d8cfc0';
   ctx.save();
+  for(let i=0;i<16;i++){ // tyre smoke billowing off the rear wheels
+    const side=i%2?1:-1, life=((time*1.6+i*.29)%1);
+    const sx=x+side*w*.42-Math.sign(player.drift)*life*w*.62;
+    const sy=y-w*.05-life*w*.2;
+    ctx.fillStyle=`rgba(200,195,188,${.3*(1-life)})`;
+    ctx.beginPath();ctx.ellipse(sx,sy,w*(.07+life*.15),w*(.045+life*.09),0,0,7);ctx.fill();
+  }
   for(let i=0;i<26;i++){
     const side=i%2?1:-1;
     const life=((time*3.2+i*.37)%1);
@@ -490,7 +383,7 @@ function drawSparks(ctx,player,x,y,w,time){
 }
 
 function drawSpeedLines(ctx,w,h,time,strength){
-  ctx.save();ctx.strokeStyle=`rgba(255,255,255,${.34*strength})`;
+  ctx.save();ctx.strokeStyle=`rgba(255,190,110,${.4*strength})`;
   ctx.lineWidth=3;ctx.lineCap='round';
   for(let i=0;i<18;i++){
     const a=(i/18)*Math.PI*2+Math.sin(time*9+i)*.05;

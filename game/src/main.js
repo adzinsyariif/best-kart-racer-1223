@@ -1,5 +1,5 @@
-// Ember Cove Grand Prix — an original pseudo-3D kart racer.
-// 8 karts, 3 laps, tiered drift boost, items, and a lap-3 Tide Gate shortcut.
+// Ember Cove Street Grand Prix — an original pseudo-3D street racer.
+// 8 street cars, 3 laps, tiered drift boost, items, lap-3 Tide Gate shortcut.
 import { buildTrack, findSegment, minimapPoints, trackLength, SEG_LEN } from './track.js';
 import { makeKart, stepPlayer, MAX_SPEED } from './physics.js';
 import { stepAI } from './ai.js';
@@ -58,7 +58,7 @@ function reset(toCountdown=true){
   raceClock=0;lapStart=0;bestLap=Infinity;paused=false;finishedPlace=0;
   state=toCountdown?'countdown':'race';
   countdown=3.6;lastCount=4;
-  status.textContent='Ember Cove Grand Prix. Press W to accelerate, Shift to drift, Space to use an item.';
+  status.textContent='Ember Cove Street Grand Prix. Press W to accelerate, Shift to drift, Space to use an item.';
 }
 
 function useItem(k){
@@ -92,7 +92,7 @@ function update(dt){
     const lapTime=raceClock-lapStart;lapStart=raceClock;
     if(prevLap>=1)bestLap=Math.min(bestLap,lapTime);
     if(player.lap===2)showBanner('LAP 2');
-    if(player.lap===3){showBanner('🌊 TIDE GATE OPEN — SHORTCUT!',3.4);audio.fanfare();}
+    if(player.lap===3){showBanner('⚠ TIDE GATE OPEN — SHORTCUT!',3.4);audio.fanfare();}
     if(player.lap>3){
       finishedPlace=place();state='finish';audio.fanfare();
       status.textContent=`Finished ${finishedPlace} of 8 in ${fmt(raceClock)}.`;
@@ -125,7 +125,7 @@ function update(dt){
   if(player.lap>=3&&seg.pad&&Math.abs(player.x)<.55&&player.boost<.4){
     player.boost=.55;audio.boost();
   }
-  // Prickle pods: spin whoever clips one (shield pops instead).
+  // Spike pods: spin whoever clips one (shield pops instead).
   for(const pod of pods){
     pod.age+=dt;
     for(const k of karts){
@@ -134,7 +134,7 @@ function update(dt){
       if(dz<SEG_LEN*.8&&Math.abs(k.x-pod.x)<.4){
         pod.age=999;
         if(k.shield>0){k.shield=0;if(k.id===0)showBanner('SHIELD POPPED!',1.4);}
-        else{k.spin=1.5;if(k.id===0){audio.spin();showBanner('PRICKLED!',1.4);}}
+        else{k.spin=1.5;if(k.id===0){audio.spin();showBanner('SPIKED!',1.4);}}
       }
     }
   }
@@ -155,9 +155,12 @@ function draw(time){
   if(state==='finish')drawFinish(ctx,W,H,{place:finishedPlace,standings:standings(),
                                           raceTime:fmt(raceClock),bestLap:fmt(bestLap)});
   if(paused){
-    ctx.fillStyle='rgba(16,8,40,.5)';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#fff';ctx.font='bold 56px system-ui';ctx.textAlign='center';
-    ctx.fillText('PAUSED — P TO RESUME',W/2,H/2);
+    ctx.fillStyle='rgba(8,6,4,.62)';ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.translate(W/2,H/2);ctx.rotate(-.02);
+    ctx.fillStyle='#ff7b00';ctx.fillRect(-320,-52,640,86);
+    ctx.fillStyle='#141210';ctx.font='italic bold 52px system-ui';ctx.textAlign='center';
+    ctx.fillText('PAUSED — P TO RESUME',0,8);
+    ctx.restore();
   }
 }
 
@@ -181,7 +184,7 @@ function stageShot(name){
     put(4,TRACK_LEN-SEG_LEN*42,0.55,{speed:MAX_SPEED*.86,lap:3,progress:2*TRACK_LEN+TRACK_LEN-SEG_LEN*42});
     for(const id of[5,6,7])put(id,TRACK_LEN-SEG_LEN*(52+id*6),id%2?.4:-.4,{lap:3,speed:MAX_SPEED*.8,progress:2*TRACK_LEN+TRACK_LEN-SEG_LEN*(52+id*6)});
     pods=[{seg:findSegment(segs,TRACK_LEN-SEG_LEN*11).index,x:.45,owner:0,age:3}];
-    showBanner('🌊 TIDE GATE OPEN — SHORTCUT!',99);
+    showBanner('⚠ TIDE GATE OPEN — SHORTCUT!',99);
     state='race';
   }else if(name==='grid'){
     state='countdown';countdown=2.6;lastCount=2;
@@ -198,7 +201,7 @@ function stageShot(name){
     put(1,SEG_LEN*659,-0.45,{speed:MAX_SPEED*.92,lap:3,progress:2*TRACK_LEN+SEG_LEN*659});
     put(2,SEG_LEN*641,0.5,{speed:MAX_SPEED*.9,lap:3,progress:2*TRACK_LEN+SEG_LEN*641});
     for(const id of[3,4,5,6,7])put(id,SEG_LEN*(636-id*4),id%2?.45:-.45,{lap:3,speed:MAX_SPEED*.85,progress:2*TRACK_LEN+SEG_LEN*(636-id*4)});
-    showBanner('🌊 TIDE SURGE — BOOST PADS LIVE!',99);
+    showBanner('⚠ TIDE SURGE — BOOST PADS LIVE!',99);
     state='race';
   }else if(name==='podium'){
     player.lap=3;raceClock=156.8;bestLap=50.6;
